@@ -111,11 +111,11 @@ test('legacy or malformed competition save data is normalized safely', () => {
 });
 
 test('league promotion milestones unlock once and persist', () => {
-  const profile = rules.createCompetitionProfile(Date.UTC(2026, 0, 1));
-  const first = rules.applyCompetitionResult(profile, { resultId: 'promotion-1', delta: 1000, won: true, playedAt: 1 });
+  const profile = { ...rules.createCompetitionProfile(Date.UTC(2026, 0, 1)), rating: 980 };
+  const first = rules.applyCompetitionResult(profile, { resultId: 'promotion-1', delta: 30, won: true, playedAt: 1 });
   assert.deepEqual(first.unlockedLeagueIds, ['silver']);
   assert.deepEqual(first.profile.claimedLeagueIds, ['silver']);
-  const next = rules.applyCompetitionResult(first.profile, { resultId: 'promotion-2', delta: 1200, won: true, playedAt: 2 });
+  const next = rules.applyCompetitionResult({ ...first.profile, rating: 1990 }, { resultId: 'promotion-2', delta: 30, won: true, playedAt: 2 });
   assert.deepEqual(next.unlockedLeagueIds, ['gold']);
   assert.deepEqual(next.profile.claimedLeagueIds, ['silver', 'gold']);
   assert.equal(rules.leaguePromotionReward('gold').gems, 10);
