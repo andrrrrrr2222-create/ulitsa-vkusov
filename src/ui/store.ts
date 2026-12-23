@@ -5,7 +5,7 @@ import type { Edit } from '../world/world';
 
 export type ModalName =
   | 'settings' | 'wheel' | 'tv' | 'mail' | 'quests' | 'shop' | 'stall' | 'vip' | 'guest' | 'day' | 'offline' | 'travel'
-  | 'orders' | 'chest' | 'chapter' | 'profile' | 'levelup';
+  | 'orders' | 'chest' | 'chapter' | 'profile' | 'levelup' | 'competition';
 
 interface Toast { id: number; text: string; icon: string }
 interface UiState {
