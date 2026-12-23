@@ -9,7 +9,7 @@ import { Duel } from './ui/Duel';
 import { TvModal, WheelModal } from './ui/Fun';
 import { CompetitionModal } from './ui/Competition';
 import { HomeScreen } from './ui/HomeScreen';
-import { BottomBar, Boosts, DayPanel, Hint, QuickRow, SideButtons, StoryStrip, Toasts, TopBar } from './ui/Hud';
+import { BottomBar, Boosts, CompetitionEntry, DayPanel, Hint, QuickRow, SideButtons, StoryStrip, Toasts, TopBar } from './ui/Hud';
 import {
   DayModal, GuestModal, MailModal, OfflineModal, SettingsModal, ShopModal, StallModal, TravelModal, VipModal,
 } from './ui/modals';
@@ -219,6 +219,7 @@ export default function App() {
             </>
           )}
           <TopBar />
+          <CompetitionEntry />
           <BottomBar />
           {duel && <Duel key={duel.id} id={duel.id} story={duel.story} />}
           <Toasts />
