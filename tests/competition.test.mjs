@@ -134,6 +134,10 @@ test('weekly event bonus is claimable only once per UTC week', () => {
 test('season identifiers with valid month values survive normalization', () => {
   const valid = rules.normalizeCompetitionProfile({ seasonId: '2026-12' }, Date.UTC(2027, 0, 1));
   const invalid = rules.normalizeCompetitionProfile({ seasonId: 'not-a-month' }, Date.UTC(2027, 0, 1));
+  const invalidMonth = rules.normalizeCompetitionProfile({ seasonId: '2026-99' }, Date.UTC(2027, 0, 1));
+  const zeroMonth = rules.normalizeCompetitionProfile({ seasonId: '2026-00' }, Date.UTC(2027, 0, 1));
   assert.equal(valid.seasonId, '2026-12');
   assert.equal(invalid.seasonId, '2027-01');
+  assert.equal(invalidMonth.seasonId, '2027-01');
+  assert.equal(zeroMonth.seasonId, '2027-01');
 });
