@@ -1,5 +1,4 @@
 name: Build and deploy mobile game
-# Re-run after correcting the source module paths.
 
 on:
   push:
@@ -32,6 +31,8 @@ jobs:
         run: npm test
       - name: Build mobile browser version
         run: npm run build
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
