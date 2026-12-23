@@ -1,4 +1,5 @@
 name: Build and deploy mobile game
+# Re-run after correcting the source module paths.
 
 on:
   push:
