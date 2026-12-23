@@ -17,6 +17,7 @@ function DailyMemoryGame() {
   const [show, setShow] = useState(true);
   const [picked, setPicked] = useState<string[]>([]);
   const [done, setDone] = useState(false);
+  const [finalScore, setFinalScore] = useState<number | null>(null);
   useEffect(() => {
     const timer = window.setTimeout(() => setShow(false), 2500);
     return () => window.clearTimeout(timer);
@@ -27,9 +28,9 @@ function DailyMemoryGame() {
     setPicked(next);
     if (next.length === pattern.length) {
       const score = next.reduce((sum, item, index) => sum + (item === pattern[index] ? 333 : 0), 0);
-      const outcome = game.claimMiniGameResult(id, score);
+      game.claimMiniGameResult(id, score);
+      setFinalScore(score);
       setDone(true);
-      void outcome;
     }
   };
   return (
@@ -44,7 +45,7 @@ function DailyMemoryGame() {
           <button key={item} type="button" disabled={show || done || played} onClick={() => choose(item)} className="size-11 rounded-lg border border-[#b67b48] bg-[#ffe9bd] text-[1.45rem] disabled:opacity-40">{item}</button>
         ))}
       </div>
-      {done && <p className="mt-2 text-center text-[0.72rem] font-bold text-[#7c6a51]">Результат сохранён. Награда уже начислена!</p>}
+      {done && <p className="mt-2 text-center text-[0.72rem] font-bold text-[#7c6a51]">Результат: {finalScore} очков. Награда начислена!</p>}
     </section>
   );
 }
@@ -57,10 +58,12 @@ function PerfectRecipeGame() {
   const [target] = useState(() => 6 + Math.floor(Math.random() * 9));
   const [value, setValue] = useState(10);
   const [done, setDone] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const confirm = () => {
     if (played || done) return;
     const score = Math.max(0, 1000 - Math.abs(target - value) * 150);
     game.claimMiniGameResult(id, score);
+    setRevealed(true);
     setDone(true);
   };
   return (
@@ -73,7 +76,7 @@ function PerfectRecipeGame() {
         <Btn tone="beige" disabled={played || done || value >= 20} className="size-10 p-0 text-xl" onClick={() => setValue((v) => Math.min(20, v + 1))}>+</Btn>
       </div>
       {!done && !played && <Btn className="w-full py-2" onClick={confirm}>ЗАФИКСИРОВАТЬ РЕЦЕПТ</Btn>}
-      {(done || played) && <p className="text-center text-[0.72rem] font-bold text-[#7c6a51]">Сегодняшняя попытка использована.</p>}
+      {(done || played) && <p className="text-center text-[0.72rem] font-bold text-[#7c6a51]">{revealed ? `Точный рецепт: ${target}. Твой выбор: ${value}.` : 'Сегодняшняя попытка использована.'}</p>}
     </section>
   );
 }
@@ -102,21 +105,17 @@ export function CompetitionModal() {
 
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => {
-      setSeconds((left) => {
-        if (left <= 1) {
-          window.clearInterval(id);
-          setRunning(false);
-          const finalScore = scoreRef.current;
-          const outcome = game.claimMiniGameResult('ingredient-rush', finalScore);
-          setResult({ score: finalScore, reward: outcome });
-          return 0;
-        }
-        return left - 1;
-      });
-    }, 1000);
+    const id = window.setInterval(() => setSeconds((left) => Math.max(0, left - 1)), 1000);
     return () => window.clearInterval(id);
   }, [running]);
+
+  useEffect(() => {
+    if (!running || seconds > 0) return;
+    setRunning(false);
+    const finalScore = scoreRef.current;
+    const outcome = game.claimMiniGameResult('ingredient-rush', finalScore);
+    setResult({ score: finalScore, reward: outcome });
+  }, [running, seconds]);
 
   const start = () => {
     scoreRef.current = 0;
