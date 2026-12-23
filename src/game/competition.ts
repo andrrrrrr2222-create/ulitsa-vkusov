@@ -31,6 +31,7 @@ export interface CompetitionProfile {
   claimedSeasonIds: string[];
   claimedLeagueIds: LeagueId[];
   miniGameClaims: string[];
+  weeklyEventClaims: string[];
 }
 
 export interface CompetitionResult {
@@ -71,6 +72,7 @@ export function createCompetitionProfile(now = Date.now()): CompetitionProfile {
     claimedSeasonIds: [],
     claimedLeagueIds: [],
     miniGameClaims: [],
+    weeklyEventClaims: [],
   };
 }
 
@@ -92,6 +94,9 @@ export function normalizeCompetitionProfile(raw: unknown, now = Date.now()): Com
   const miniGameClaims = Array.isArray(value.miniGameClaims)
     ? value.miniGameClaims.filter((x): x is string => typeof x === 'string').slice(-90)
     : [];
+  const weeklyEventClaims = Array.isArray(value.weeklyEventClaims)
+    ? value.weeklyEventClaims.filter((x): x is string => typeof x === 'string').slice(-16)
+    : [];
   const seasonId = typeof value.seasonId === 'string' && /^\d{4}-\d{2}$/.test(value.seasonId)
     ? value.seasonId : base.seasonId;
   return {
@@ -107,6 +112,7 @@ export function normalizeCompetitionProfile(raw: unknown, now = Date.now()): Com
     claimedSeasonIds: claimed,
     claimedLeagueIds,
     miniGameClaims,
+    weeklyEventClaims,
   };
 }
 
@@ -237,6 +243,22 @@ export function claimMiniGame(profile: CompetitionProfile, id: MiniGameId, now: 
   if (profile.miniGameClaims.includes(key)) return { profile, claimed: false };
   return {
     profile: { ...profile, miniGameClaims: [...profile.miniGameClaims, key].slice(-90) },
+    claimed: true,
+  };
+}
+
+export function eventWeekKey(timestamp: number) {
+  const date = new Date(Number.isFinite(timestamp) ? timestamp : 0);
+  const day = (date.getUTCDay() + 6) % 7;
+  const monday = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - day);
+  return String(Math.floor(monday / 604800000));
+}
+
+export function claimWeeklyEvent(profile: CompetitionProfile, now: number) {
+  const key = eventWeekKey(now);
+  if (profile.weeklyEventClaims.includes(key)) return { profile, claimed: false };
+  return {
+    profile: { ...profile, weeklyEventClaims: [...profile.weeklyEventClaims, key].slice(-16) },
     claimed: true,
   };
 }
