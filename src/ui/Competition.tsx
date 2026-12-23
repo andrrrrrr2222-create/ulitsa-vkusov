@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { game, useGame } from '../game/engine';
 import { activeEventAt, leagueFor, miniGameClaimKey } from '../game/competition';
 import { fmt } from '../game/format';
@@ -19,6 +19,7 @@ export function CompetitionModal() {
   const event = activeEventAt(Date.now());
   const [seconds, setSeconds] = useState(ROUND_SECONDS);
   const [score, setScore] = useState(0);
+  const scoreRef = useRef(0);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<{ score: number; reward: ReturnType<typeof game.claimMiniGameResult> } | null>(null);
   const todayKey = miniGameClaimKey('ingredient-rush', Date.now());
@@ -36,24 +37,28 @@ export function CompetitionModal() {
         if (left <= 1) {
           window.clearInterval(id);
           setRunning(false);
-          const outcome = game.claimMiniGameResult('ingredient-rush', score);
-          setResult({ score, reward: outcome });
+          const finalScore = scoreRef.current;
+          const outcome = game.claimMiniGameResult('ingredient-rush', finalScore);
+          setResult({ score: finalScore, reward: outcome });
           return 0;
         }
         return left - 1;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, score]);
+  }, [running]);
 
   const start = () => {
+    scoreRef.current = 0;
     setScore(0);
     setSeconds(ROUND_SECONDS);
     setResult(null);
     setRunning(true);
   };
   const tap = () => {
-    if (running) setScore((value) => Math.min(1000, value + 35 + Math.floor(Math.random() * 16)));
+    if (!running) return;
+    scoreRef.current = Math.min(1000, scoreRef.current + 35 + Math.floor(Math.random() * 16));
+    setScore(scoreRef.current);
   };
 
   return (
