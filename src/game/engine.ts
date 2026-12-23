@@ -263,11 +263,13 @@ export class Game {
   }
   rotateCompetition(now = this.now()) {
     const result = rotateSeason(this.s.competition, now);
-    if (!result.endedSeasonId) return null;
-    this.s.competition = result.profile;
+    if (!result.endedSeasonId || !result.reward) return null;
+    const claimed = claimSeasonReward(this.s.competition, result.endedSeasonId);
+    this.s.competition = { ...result.profile, claimedSeasonIds: claimed.profile.claimedSeasonIds };
+    const reward = this.gain(result.reward);
     this.save();
     this.notify();
-    return { seasonId: result.endedSeasonId, reward: result.reward };
+    return { seasonId: result.endedSeasonId, reward };
   }
   recordCompetitionResult(result: CompetitionResult) {
     const outcome = applyCompetitionResult(this.s.competition, result);
@@ -286,15 +288,6 @@ export class Game {
     this.save();
     return { score: safeScore, reward };
   }
-  claimCompetitionSeason(seasonId: string) {
-    const result = claimSeasonReward(this.s.competition, seasonId);
-    if (!result.claimed) return null;
-    this.s.competition = result.profile;
-    const reward = this.gain(result.reward);
-    this.save();
-    return reward;
-  }
-
   /* ---------- производные ---------- */
   recount() {
     const { decor, cards, medals, stats } = this.s;
