@@ -7,6 +7,7 @@ import { ChestModal } from './ui/Chests';
 import { DecorMode, EditTool } from './ui/DecorMode';
 import { Duel } from './ui/Duel';
 import { TvModal, WheelModal } from './ui/Fun';
+import { CompetitionModal } from './ui/Competition';
 import { HomeScreen } from './ui/HomeScreen';
 import { BottomBar, Boosts, DayPanel, Hint, QuickRow, SideButtons, StoryStrip, Toasts, TopBar } from './ui/Hud';
 import {
@@ -57,6 +58,7 @@ function Modals() {
     case 'chapter': return <ChapterModal n={modal.arg} />;
     case 'profile': return <ProfileModal />;
     case 'levelup': return <LevelUpModal />;
+    case 'competition': return <CompetitionModal />;
   }
 }
 
