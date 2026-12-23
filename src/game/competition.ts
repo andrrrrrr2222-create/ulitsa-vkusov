@@ -97,7 +97,7 @@ export function normalizeCompetitionProfile(raw: unknown, now = Date.now()): Com
   const weeklyEventClaims = Array.isArray(value.weeklyEventClaims)
     ? value.weeklyEventClaims.filter((x): x is string => typeof x === 'string').slice(-16)
     : [];
-  const seasonId = typeof value.seasonId === 'string' && /^\d{4}-\d{2}$/.test(value.seasonId)
+  const seasonId = typeof value.seasonId === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value.seasonId)
     ? value.seasonId : base.seasonId;
   return {
     schema: COMPETITION_SCHEMA,
