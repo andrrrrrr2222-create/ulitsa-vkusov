@@ -266,7 +266,7 @@ export class Game {
     if (!result.endedSeasonId || !result.reward) return null;
     const claimed = claimSeasonReward(this.s.competition, result.endedSeasonId);
     this.s.competition = { ...result.profile, claimedSeasonIds: claimed.profile.claimedSeasonIds };
-    const reward = this.gain(result.reward);
+    const reward = claimed.claimed ? this.gain(result.reward) : null;
     this.save();
     this.notify();
     return { seasonId: result.endedSeasonId, reward };
