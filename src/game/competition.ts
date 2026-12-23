@@ -29,6 +29,7 @@ export interface CompetitionProfile {
   /** Ограниченный журнал для защиты от повторного начисления одного результата. */
   recentResultIds: string[];
   claimedSeasonIds: string[];
+  miniGameClaims: string[];
 }
 
 export interface CompetitionResult {
@@ -67,6 +68,7 @@ export function createCompetitionProfile(now = Date.now()): CompetitionProfile {
     lastResultAt: 0,
     recentResultIds: [],
     claimedSeasonIds: [],
+    miniGameClaims: [],
   };
 }
 
@@ -82,6 +84,9 @@ export function normalizeCompetitionProfile(raw: unknown, now = Date.now()): Com
   const claimed = Array.isArray(value.claimedSeasonIds)
     ? value.claimedSeasonIds.filter((x): x is string => typeof x === 'string').slice(-CLAIMED_SEASONS_LIMIT)
     : [];
+  const miniGameClaims = Array.isArray(value.miniGameClaims)
+    ? value.miniGameClaims.filter((x): x is string => typeof x === 'string').slice(-90)
+    : [];
   const seasonId = typeof value.seasonId === 'string' && /^\\d{4}-\\d{2}$/.test(value.seasonId)
     ? value.seasonId : base.seasonId;
   return {
@@ -95,6 +100,7 @@ export function normalizeCompetitionProfile(raw: unknown, now = Date.now()): Com
     lastResultAt: safeInt(value.lastResultAt),
     recentResultIds: recent,
     claimedSeasonIds: claimed,
+    miniGameClaims,
   };
 }
 
@@ -195,4 +201,19 @@ export function miniGameReward(score: number) {
   if (value >= 650) return { gems: 2, soda: 8 };
   if (value >= 350) return { gems: 1, soda: 5 };
   return { soda: 2 };
+}
+
+export function miniGameClaimKey(id: MiniGameId, now: number) {
+  const date = new Date(Number.isFinite(now) ? now : 0);
+  const day = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+  return `${day}:${id}`;
+}
+
+export function claimMiniGame(profile: CompetitionProfile, id: MiniGameId, now: number) {
+  const key = miniGameClaimKey(id, now);
+  if (profile.miniGameClaims.includes(key)) return { profile, claimed: false };
+  return {
+    profile: { ...profile, miniGameClaims: [...profile.miniGameClaims, key].slice(-90) },
+    claimed: true,
+  };
 }
