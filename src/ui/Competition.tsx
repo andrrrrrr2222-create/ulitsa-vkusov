@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { game, useGame } from '../game/engine';
-import { activeEventAt, leagueFor, miniGameClaimKey, LEAGUES, leaguePromotionReward, seasonReward } from '../game/competition';
+import { activeEventAt, leagueFor, miniGameClaimKey, eventWeekKey, LEAGUES, leaguePromotionReward, seasonReward } from '../game/competition';
 import { fmt } from '../game/format';
 import { Bar, Btn, Icon, Modal, Rewards } from './kit';
 import { ui } from './store';
@@ -90,6 +90,7 @@ export function CompetitionModal() {
     ? Math.min(1, (profile.rating - league.min) / 1000)
     : (profile.rating - league.min) / (league.max - league.min + 1);
   const event = activeEventAt(Date.now());
+  const eventClaimed = profile.weeklyEventClaims.includes(eventWeekKey(Date.now()));
   const [seconds, setSeconds] = useState(ROUND_SECONDS);
   const [score, setScore] = useState(0);
   const scoreRef = useRef(0);
@@ -158,6 +159,7 @@ export function CompetitionModal() {
             <span className="rounded-full bg-[#ffe0a1] px-2 py-1 text-[0.62rem] font-bold text-[#8b4b22]">АКТИВНО</span>
           </div>
           <p className="mt-1 text-[0.75rem] text-[#78543b]">{event.description}</p>
+          <p className="mt-1 text-[0.68rem] font-bold text-[#9b542b]">{eventClaimed ? "Награда события получена на этой неделе ✓" : "Сыграй любую мини-игру на этой неделе: бонус 💎 2 и 🥤 10."}</p>
         </section>
 
         <section className="rounded-xl border border-[#c18a56] bg-[#fff9e9] p-3">
@@ -181,7 +183,7 @@ export function CompetitionModal() {
           </div>
           {!running && !playedToday && <Btn className="w-full py-2" onClick={start}>НАЧАТЬ ИГРУ</Btn>}
           {!running && playedToday && <p className="text-center text-[0.76rem] font-bold text-[#7c6a51]">Новая попытка откроется завтра.</p>}
-          {result?.reward && <div className="mt-2 rounded-lg bg-[#f7e4b7] p-2 text-center"><div className="mb-1 text-[0.76rem] font-bold text-[#71391e]">Награда за результат</div><Rewards r={result.reward.reward} /></div>}
+          {result?.reward && <div className="mt-2 rounded-lg bg-[#f7e4b7] p-2 text-center"><div className="mb-1 text-[0.76rem] font-bold text-[#71391e]">Награда за результат</div><Rewards r={result.reward.reward} />{result.reward.eventReward && <div className="mt-1 text-[0.7rem] font-bold text-[#8b4b22]">Бонус события недели: 💎 2 · 🥤 10</div>}</div>}
         </section>
 
         <DailyMemoryGame />
