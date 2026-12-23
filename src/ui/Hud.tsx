@@ -99,6 +99,24 @@ export function TopBar() {
   );
 }
 
+/** Быстрый вход в локальные лиги, сезон и мини-игры. */
+export function CompetitionEntry() {
+  const wide = useWide();
+  const g = useGame();
+  if (g.s.tut < TUT_DONE) return null;
+  return (
+    <button
+      type="button"
+      aria-label="Открыть кубки, рейтинг и мини-игры"
+      onClick={() => { sfx('click'); ui.open('competition'); }}
+      className={cn('fixed left-[0.4rem] z-30 flex h-[2.35rem] items-center gap-1 rounded-xl border-[0.12rem] border-[#5a2a16] bg-gradient-to-b from-[#ffe88a] to-[#f39b32] px-2 shadow-[0_0.18rem_0_rgba(80,30,0,.35)] transition-transform active:scale-95', wide ? 'top-[2.75rem]' : 'top-[4.15rem]')}
+    >
+      <Icon n="i_star" className="size-[1.7rem]" />
+      <span className="ol font-display text-[0.75rem] leading-none text-[#5a2a16]">КУБОК</span>
+    </button>
+  );
+}
+
 /* ---------------- цели дня ---------------- */
 
 function GoalCard({ goal }: { goal: Goal }) {
