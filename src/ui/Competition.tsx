@@ -7,6 +7,77 @@ import { ui } from './store';
 
 const ROUND_SECONDS = 15;
 
+
+function DailyMemoryGame() {
+  const g = useGame();
+  const id = 'recipe-memory' as const;
+  const key = miniGameClaimKey(id, Date.now());
+  const played = g.s.competition.miniGameClaims.includes(key);
+  const pattern = ['🍅', '🥕', '🍄'];
+  const [show, setShow] = useState(true);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShow(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const choose = (symbol: string) => {
+    if (show || done || played) return;
+    const next = [...picked, symbol];
+    setPicked(next);
+    if (next.length === pattern.length) {
+      const score = next.reduce((sum, item, index) => sum + (item === pattern[index] ? 333 : 0), 0);
+      const outcome = game.claimMiniGameResult(id, score);
+      setDone(true);
+      void outcome;
+    }
+  };
+  return (
+    <section className="rounded-xl border border-[#c18a56] bg-[#fff9e9] p-3">
+      <div className="font-display text-[0.92rem] text-[#71391e]">Кулинарная память</div>
+      <p className="mt-1 text-[0.72rem] text-[#78543b]">{played ? 'Сегодня уже сыграно.' : show ? 'Запомни порядок ингредиентов…' : 'Повтори последовательность, нажимая ингредиенты по порядку.'}</p>
+      <div className="my-2 flex justify-center gap-2 text-[1.7rem]">
+        {(show ? pattern : ['❔', '❔', '❔']).map((item, index) => <span key={index} className="grid size-10 place-items-center rounded-lg bg-[#f5e5c7]">{item}</span>)}
+      </div>
+      <div className="flex justify-center gap-2">
+        {['🍅', '🥕', '🍄', '🧀'].map((item) => (
+          <button key={item} type="button" disabled={show || done || played} onClick={() => choose(item)} className="size-11 rounded-lg border border-[#b67b48] bg-[#ffe9bd] text-[1.45rem] disabled:opacity-40">{item}</button>
+        ))}
+      </div>
+      {done && <p className="mt-2 text-center text-[0.72rem] font-bold text-[#7c6a51]">Результат сохранён. Награда уже начислена!</p>}
+    </section>
+  );
+}
+
+function PerfectRecipeGame() {
+  const g = useGame();
+  const id = 'perfect-recipe' as const;
+  const key = miniGameClaimKey(id, Date.now());
+  const played = g.s.competition.miniGameClaims.includes(key);
+  const [target] = useState(() => 6 + Math.floor(Math.random() * 9));
+  const [value, setValue] = useState(10);
+  const [done, setDone] = useState(false);
+  const confirm = () => {
+    if (played || done) return;
+    const score = Math.max(0, 1000 - Math.abs(target - value) * 150);
+    game.claimMiniGameResult(id, score);
+    setDone(true);
+  };
+  return (
+    <section className="rounded-xl border border-[#c18a56] bg-[#fff9e9] p-3">
+      <div className="font-display text-[0.92rem] text-[#71391e]">Идеальный рецепт</div>
+      <p className="mt-1 text-[0.72rem] text-[#78543b]">Подбери точное количество специй. Цель спрятана — попробуй угадать!</p>
+      <div className="my-2 flex items-center justify-center gap-4">
+        <Btn tone="beige" disabled={played || done || value <= 1} className="size-10 p-0 text-xl" onClick={() => setValue((v) => Math.max(1, v - 1))}>−</Btn>
+        <span className="min-w-12 text-center font-display text-[1.8rem] text-[#71391e]">{value}</span>
+        <Btn tone="beige" disabled={played || done || value >= 20} className="size-10 p-0 text-xl" onClick={() => setValue((v) => Math.min(20, v + 1))}>+</Btn>
+      </div>
+      {!done && !played && <Btn className="w-full py-2" onClick={confirm}>ЗАФИКСИРОВАТЬ РЕЦЕПТ</Btn>}
+      {(done || played) && <p className="text-center text-[0.72rem] font-bold text-[#7c6a51]">Сегодняшняя попытка использована.</p>}
+    </section>
+  );
+}
+
 export function CompetitionModal() {
   const g = useGame();
   const profile = g.s.competition;
@@ -113,6 +184,9 @@ export function CompetitionModal() {
           {!running && playedToday && <p className="text-center text-[0.76rem] font-bold text-[#7c6a51]">Новая попытка откроется завтра.</p>}
           {result?.reward && <div className="mt-2 rounded-lg bg-[#f7e4b7] p-2 text-center"><div className="mb-1 text-[0.76rem] font-bold text-[#71391e]">Награда за результат</div><Rewards r={result.reward.reward} /></div>}
         </section>
+
+        <DailyMemoryGame />
+        <PerfectRecipeGame />
 
         <section className="rounded-xl border border-[#c18a56] bg-[#fff9e9] p-3">
           <div className="font-display text-[0.95rem] text-[#71391e]">Кубок сезона</div>
