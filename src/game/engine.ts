@@ -11,7 +11,7 @@ import {
 } from './content';
 import { LEVEL_MAX, XP, sumGifts, xpNeed, type Rank } from './player';
 import { CHAPTERS, chapterAt } from './story';
-import { createCompetitionProfile, normalizeCompetitionProfile, applyCompetitionResult, rotateSeason, claimSeasonReward, claimMiniGame, miniGameReward, normalizeMiniGameScore, leagueFor, type CompetitionResult, type MiniGameId } from './competition';
+import { createCompetitionProfile, normalizeCompetitionProfile, applyCompetitionResult, rotateSeason, claimSeasonReward, claimMiniGame, miniGameReward, normalizeMiniGameScore, leagueFor, ratingDeltaForGrade, type CompetitionResult, type MiniGameId } from './competition';
 import { clampReputation, reputationFlowMultiplier, reputationTipMultiplier, REPUTATION_START, serviceReputationDelta, normalizeChefFocus, canChooseChefFocus, chefIncomeMultiplier, chefSpeedMultiplier, chefServiceDelta, chefTipMultiplier, type ChefFocus } from './service';
 
 export interface StallState { level: number; prog: number; run: boolean; chef: number; rep: number; chefFocus: ChefFocus }
@@ -934,6 +934,7 @@ export class Game {
     if (res.parry) this.track('parry', res.parry);
     if (!res.win) {
       stats.lost++;
+      if (!story) this.recordCompetitionResult({ resultId: `duel:${stats.boss + stats.lost}`, delta: ratingDeltaForGrade(res.rank, false), won: false, playedAt: this.now() });
       this.save();
       return null;
     }
@@ -943,6 +944,7 @@ export class Game {
     const wins = (boss.wins[id] = (boss.wins[id] ?? 0) + 1);
     if (!boss.rank[id] || 'SABC'.indexOf(res.rank) < 'SABC'.indexOf(boss.rank[id])) boss.rank[id] = res.rank;
     this.track('boss', 1);
+    if (!story) this.recordCompetitionResult({ resultId: `duel:${stats.boss + stats.lost}`, delta: ratingDeltaForGrade(res.rank, true), won: true, playedAt: this.now() });
     if (story) this.s.story.won = true;
     const k = BOSSES.findIndex((b) => b.id === id);
     const bonus = { S: 4, A: 2, B: 1, C: 0 }[res.rank];
