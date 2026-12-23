@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { game, useGame } from '../game/engine';
-import { activeEventAt, leagueFor, miniGameClaimKey, eventWeekKey, LEAGUES, leaguePromotionReward, seasonReward } from '../game/competition';
+import { activeEventAt, leagueFor, miniGameClaimKey, eventWeekKey, LEAGUES, leaguePromotionReward, seasonReward, remainingRoundSeconds } from '../game/competition';
 import { fmt } from '../game/format';
 import { Bar, Btn, Icon, Modal, Rewards } from './kit';
 import { ui } from './store';
 
 const ROUND_SECONDS = 15;
+const ROUND_DURATION_MS = ROUND_SECONDS * 1000;
 
 
 function DailyMemoryGame() {
@@ -94,6 +95,7 @@ export function CompetitionModal() {
   const [seconds, setSeconds] = useState(ROUND_SECONDS);
   const [score, setScore] = useState(0);
   const scoreRef = useRef(0);
+  const deadlineRef = useRef(0);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<{ score: number; reward: ReturnType<typeof game.claimMiniGameResult> } | null>(null);
   const todayKey = miniGameClaimKey('ingredient-rush', Date.now());
@@ -106,7 +108,7 @@ export function CompetitionModal() {
 
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => setSeconds((left) => Math.max(0, left - 1)), 1000);
+    const id = window.setInterval(() => setSeconds(remainingRoundSeconds(deadlineRef.current, Date.now())), 200);
     return () => window.clearInterval(id);
   }, [running]);
 
@@ -122,11 +124,15 @@ export function CompetitionModal() {
     scoreRef.current = 0;
     setScore(0);
     setSeconds(ROUND_SECONDS);
+    deadlineRef.current = Date.now() + ROUND_DURATION_MS;
     setResult(null);
     setRunning(true);
   };
   const tap = () => {
-    if (!running) return;
+    if (!running || remainingRoundSeconds(deadlineRef.current, Date.now()) === 0) {
+      setSeconds(0);
+      return;
+    }
     scoreRef.current = Math.min(1000, scoreRef.current + 35 + Math.floor(Math.random() * 16));
     setScore(scoreRef.current);
   };
