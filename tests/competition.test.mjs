@@ -73,3 +73,14 @@ test('mini-game scores and rewards are bounded', () => {
   assert.equal(rules.miniGameReward(700).gems, 2);
   assert.equal(rules.miniGameReward(400).gems, 1);
 });
+
+test('mini-game reward can be claimed once per UTC day and mode', () => {
+  const profile = rules.createCompetitionProfile(0);
+  const id = 'ingredient-rush';
+  const first = rules.claimMiniGame(profile, id, Date.UTC(2026, 0, 1, 10));
+  const duplicate = rules.claimMiniGame(first.profile, id, Date.UTC(2026, 0, 1, 20));
+  const nextDay = rules.claimMiniGame(first.profile, id, Date.UTC(2026, 0, 2, 0));
+  assert.equal(first.claimed, true);
+  assert.equal(duplicate.claimed, false);
+  assert.equal(nextDay.claimed, true);
+});
