@@ -11,7 +11,6 @@ export function CompetitionModal() {
   const g = useGame();
   const profile = g.s.competition;
   const league = leagueFor(profile.rating);
-  const nextLeague = leagueFor(profile.rating + 1);
   const nextThreshold = league.max === Number.MAX_SAFE_INTEGER ? league.min + 1000 : league.max + 1;
   const progress = league.max === Number.MAX_SAFE_INTEGER
     ? Math.min(1, (profile.rating - league.min) / 1000)
@@ -81,7 +80,7 @@ export function CompetitionModal() {
 
         <section className="rounded-xl border border-[#c18a56] bg-[#fff9e9] p-3">
           <div className="flex items-center gap-2">
-            <Icon n="i_calendar" className="size-8" />
+            <Icon n="i_notes" className="size-8" />
             <div className="min-w-0 flex-1">
               <div className="font-display text-[0.9rem] text-[#71391e]">Событие недели</div>
               <div className="text-[0.82rem] font-bold text-[#9b542b]">{event.name}</div>
@@ -110,7 +109,7 @@ export function CompetitionModal() {
               <div className="text-[0.62rem] uppercase text-[#9b6b4a]">секунд</div>
             </div>
           </div>
-          {!running && !playedToday && <Btn block className="w-full py-2" onClick={start}>НАЧАТЬ ИГРУ</Btn>}
+          {!running && !playedToday && <Btn className="w-full py-2" onClick={start}>НАЧАТЬ ИГРУ</Btn>}
           {!running && playedToday && <p className="text-center text-[0.76rem] font-bold text-[#7c6a51]">Новая попытка откроется завтра.</p>}
           {result?.reward && <div className="mt-2 rounded-lg bg-[#f7e4b7] p-2 text-center"><div className="mb-1 text-[0.76rem] font-bold text-[#71391e]">Награда за результат</div><Rewards r={result.reward.reward} /></div>}
         </section>
