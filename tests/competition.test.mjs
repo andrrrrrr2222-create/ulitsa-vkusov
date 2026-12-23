@@ -109,3 +109,31 @@ test('legacy or malformed competition save data is normalized safely', () => {
   assert.deepEqual(clean.recentResultIds, ['ok']);
   assert.deepEqual(clean.miniGameClaims, ['2026-01-01:ingredient-rush']);
 });
+
+test('league promotion milestones unlock once and persist', () => {
+  const profile = rules.createCompetitionProfile(Date.UTC(2026, 0, 1));
+  const first = rules.applyCompetitionResult(profile, { resultId: 'promotion-1', delta: 1000, won: true, playedAt: 1 });
+  assert.deepEqual(first.unlockedLeagueIds, ['silver']);
+  assert.deepEqual(first.profile.claimedLeagueIds, ['silver']);
+  const next = rules.applyCompetitionResult(first.profile, { resultId: 'promotion-2', delta: 1200, won: true, playedAt: 2 });
+  assert.deepEqual(next.unlockedLeagueIds, ['gold']);
+  assert.deepEqual(next.profile.claimedLeagueIds, ['silver', 'gold']);
+  assert.equal(rules.leaguePromotionReward('gold').gems, 10);
+});
+
+test('weekly event bonus is claimable only once per UTC week', () => {
+  const profile = rules.createCompetitionProfile(0);
+  const first = rules.claimWeeklyEvent(profile, Date.UTC(2026, 0, 5, 10));
+  const duplicate = rules.claimWeeklyEvent(first.profile, Date.UTC(2026, 0, 10, 10));
+  const nextWeek = rules.claimWeeklyEvent(first.profile, Date.UTC(2026, 0, 12, 0));
+  assert.equal(first.claimed, true);
+  assert.equal(duplicate.claimed, false);
+  assert.equal(nextWeek.claimed, true);
+});
+
+test('season identifiers with valid month values survive normalization', () => {
+  const valid = rules.normalizeCompetitionProfile({ seasonId: '2026-12' }, Date.UTC(2027, 0, 1));
+  const invalid = rules.normalizeCompetitionProfile({ seasonId: 'not-a-month' }, Date.UTC(2027, 0, 1));
+  assert.equal(valid.seasonId, '2026-12');
+  assert.equal(invalid.seasonId, '2027-01');
+});
