@@ -183,7 +183,7 @@ export function activeEventAt(timestamp: number) {
 
 /** Лимиты результатов мини-игр — локальная защита от случайных/аномальных значений. */
 export const MINI_GAMES = [
-  { id: 'ingredient-rush', name: 'Ловец ингредиентов', durationSec: 30, maxScore: 1000 },
+  { id: 'ingredient-rush', name: 'Ловец ингредиентов', durationSec: 15, maxScore: 1000 },
   { id: 'recipe-memory', name: 'Кулинарная память', durationSec: 45, maxScore: 1000 },
   { id: 'perfect-recipe', name: 'Идеальный рецепт', durationSec: 40, maxScore: 1000 },
 ] as const;
