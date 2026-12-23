@@ -218,6 +218,11 @@ export const MINI_GAMES = [
 ] as const;
 export type MiniGameId = typeof MINI_GAMES[number]['id'];
 
+export function remainingRoundSeconds(deadline: number, now: number) {
+  if (!Number.isFinite(deadline) || !Number.isFinite(now)) return 0;
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+
 export function normalizeMiniGameScore(id: MiniGameId, score: number) {
   const game = MINI_GAMES.find((item) => item.id === id);
   if (!game || !Number.isFinite(score)) return 0;
