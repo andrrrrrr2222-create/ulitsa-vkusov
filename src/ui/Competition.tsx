@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { game, useGame } from '../game/engine';
-import { activeEventAt, leagueFor, miniGameClaimKey } from '../game/competition';
+import { activeEventAt, leagueFor, miniGameClaimKey, LEAGUES, leaguePromotionReward, seasonReward } from '../game/competition';
 import { fmt } from '../game/format';
 import { Bar, Btn, Icon, Modal, Rewards } from './kit';
 import { ui } from './store';
@@ -188,12 +188,33 @@ export function CompetitionModal() {
         <PerfectRecipeGame />
 
         <section className="rounded-xl border border-[#c18a56] bg-[#fff9e9] p-3">
+          <div className="font-display text-[0.95rem] text-[#71391e]">Кубок лиг</div>
+          <p className="mt-1 text-[0.72rem] text-[#78543b]">За первое достижение каждой новой лиги выдаётся разовая награда. Уже полученные награды сохраняются в профиле.</p>
+          <div className="mt-2 flex flex-col gap-1">
+            {LEAGUES.map((item) => {
+              const reached = profile.rating >= item.min;
+              const claimed = profile.claimedLeagueIds.includes(item.id);
+              const reward = leaguePromotionReward(item.id);
+              return <div key={item.id} className={`flex items-center justify-between rounded-lg px-2 py-1.5 ${item.id === league.id ? 'bg-[#f3d28d]' : 'bg-[#f5e5c7]'}`}>
+                <div className="min-w-0">
+                  <div className="text-[0.74rem] font-bold text-[#71391e]">{item.name}</div>
+                  <div className="text-[0.62rem] text-[#98785d]">{item.min.toLocaleString('ru-RU')}+ рейтинга</div>
+                </div>
+                <div className="text-right text-[0.68rem] font-bold text-[#8b4b22]">
+                  {item.id === 'bronze' ? 'Старт' : reached && claimed ? 'Получено ✓' : `💎 ${reward.gems} · 🥤 ${reward.soda}`}
+                </div>
+              </div>;
+            })}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-[#c18a56] bg-[#fff9e9] p-3">
           <div className="font-display text-[0.95rem] text-[#71391e]">Кубок сезона</div>
           <p className="mt-1 text-[0.75rem] text-[#78543b]">Набирай рейтинговые очки в испытаниях. В конце месяца личный рейтинг сохранится, а сезонные очки начнутся заново.</p>
           <div className="mt-2 grid grid-cols-3 gap-1 text-center text-[0.65rem] text-[#78543b]">
-            <div className="rounded-lg bg-[#f5e5c7] p-2"><b className="block text-[0.9rem]">500</b>10 алмазов</div>
-            <div className="rounded-lg bg-[#f5e5c7] p-2"><b className="block text-[0.9rem]">1500</b>сундук</div>
-            <div className="rounded-lg bg-[#f5e5c7] p-2"><b className="block text-[0.9rem]">3000</b>королевский сундук</div>
+            <div className="rounded-lg bg-[#f5e5c7] p-2"><b className="block text-[0.9rem]">500</b>💎 {seasonReward(500).gems} · 🥤 {seasonReward(500).soda}</div>
+            <div className="rounded-lg bg-[#f5e5c7] p-2"><b className="block text-[0.9rem]">1500</b>💎 {seasonReward(1500).gems} · сундук</div>
+            <div className="rounded-lg bg-[#f5e5c7] p-2"><b className="block text-[0.9rem]">3000</b>💎 {seasonReward(3000).gems} · королевский сундук</div>
           </div>
           <p className="mt-2 text-[0.62rem] text-[#98785d]">Рейтинг пока локальный — только на этом устройстве. Глобальные таблицы и защита результатов появятся после подключения сервера.</p>
         </section>
