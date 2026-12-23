@@ -11,7 +11,7 @@ import {
 } from './content';
 import { LEVEL_MAX, XP, sumGifts, xpNeed, type Rank } from './player';
 import { CHAPTERS, chapterAt } from './story';
-import { createCompetitionProfile, normalizeCompetitionProfile, applyCompetitionResult, rotateSeason, claimSeasonReward, claimMiniGame, miniGameReward, normalizeMiniGameScore, leagueFor, ratingDeltaForGrade, leaguePromotionReward, type CompetitionResult, type MiniGameId } from './competition';
+import { createCompetitionProfile, normalizeCompetitionProfile, applyCompetitionResult, rotateSeason, claimSeasonReward, claimMiniGame, claimWeeklyEvent, miniGameReward, normalizeMiniGameScore, leagueFor, ratingDeltaForGrade, leaguePromotionReward, type CompetitionResult, type MiniGameId } from './competition';
 import { clampReputation, reputationFlowMultiplier, reputationTipMultiplier, REPUTATION_START, serviceReputationDelta, normalizeChefFocus, canChooseChefFocus, chefIncomeMultiplier, chefSpeedMultiplier, chefServiceDelta, chefTipMultiplier, type ChefFocus } from './service';
 
 export interface StallState { level: number; prog: number; run: boolean; chef: number; rep: number; chefFocus: ChefFocus }
@@ -286,8 +286,11 @@ export class Game {
     this.s.competition = claim.profile;
     const safeScore = normalizeMiniGameScore(id, score);
     const reward = this.gain(miniGameReward(safeScore));
+    const eventClaim = claimWeeklyEvent(this.s.competition, this.now());
+    this.s.competition = eventClaim.profile;
+    const eventReward = eventClaim.claimed ? this.gain({ gems: 2, soda: 10 }) : null;
     this.save();
-    return { score: safeScore, reward };
+    return { score: safeScore, reward, eventReward };
   }
   /* ---------- производные ---------- */
   recount() {
