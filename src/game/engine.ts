@@ -11,7 +11,7 @@ import {
 } from './content';
 import { LEVEL_MAX, XP, sumGifts, xpNeed, type Rank } from './player';
 import { CHAPTERS, chapterAt } from './story';
-import { createCompetitionProfile, normalizeCompetitionProfile, applyCompetitionResult, rotateSeason, claimSeasonReward, leagueFor, type CompetitionResult } from './competition';
+import { createCompetitionProfile, normalizeCompetitionProfile, applyCompetitionResult, rotateSeason, claimSeasonReward, claimMiniGame, miniGameReward, normalizeMiniGameScore, leagueFor, type CompetitionResult, type MiniGameId } from './competition';
 import { clampReputation, reputationFlowMultiplier, reputationTipMultiplier, REPUTATION_START, serviceReputationDelta, normalizeChefFocus, canChooseChefFocus, chefIncomeMultiplier, chefSpeedMultiplier, chefServiceDelta, chefTipMultiplier, type ChefFocus } from './service';
 
 export interface StallState { level: number; prog: number; run: boolean; chef: number; rep: number; chefFocus: ChefFocus }
@@ -276,6 +276,15 @@ export class Game {
     this.save();
     this.notify();
     return outcome;
+  }
+  claimMiniGameResult(id: MiniGameId, score: number) {
+    const claim = claimMiniGame(this.s.competition, id, this.now());
+    if (!claim.claimed) return null;
+    this.s.competition = claim.profile;
+    const safeScore = normalizeMiniGameScore(id, score);
+    const reward = this.gain(miniGameReward(safeScore));
+    this.save();
+    return { score: safeScore, reward };
   }
   claimCompetitionSeason(seasonId: string) {
     const result = claimSeasonReward(this.s.competition, seasonId);
