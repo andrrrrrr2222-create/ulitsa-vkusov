@@ -84,3 +84,28 @@ test('mini-game reward can be claimed once per UTC day and mode', () => {
   assert.equal(duplicate.claimed, false);
   assert.equal(nextDay.claimed, true);
 });
+
+test('ranked duel grade points are separate from XP progression', () => {
+  assert.equal(rules.ratingDeltaForGrade('S', true), 35);
+  assert.equal(rules.ratingDeltaForGrade('A', true), 25);
+  assert.equal(rules.ratingDeltaForGrade('B', true), 15);
+  assert.equal(rules.ratingDeltaForGrade('C', true), 8);
+  assert.equal(rules.ratingDeltaForGrade('S', false), -12);
+});
+
+test('legacy or malformed competition save data is normalized safely', () => {
+  const clean = rules.normalizeCompetitionProfile({
+    rating: -50,
+    seasonPoints: Number.NaN,
+    seasonId: 'broken',
+    played: 4.8,
+    recentResultIds: ['ok', 12, ''],
+    miniGameClaims: ['2026-01-01:ingredient-rush', null],
+  }, Date.UTC(2026, 0, 1));
+  assert.equal(clean.rating, 0);
+  assert.equal(clean.seasonPoints, 0);
+  assert.equal(clean.seasonId, '2026-01');
+  assert.equal(clean.played, 4);
+  assert.deepEqual(clean.recentResultIds, ['ok']);
+  assert.deepEqual(clean.miniGameClaims, ['2026-01-01:ingredient-rush']);
+});
