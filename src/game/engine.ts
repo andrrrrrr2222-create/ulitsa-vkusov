@@ -11,6 +11,7 @@ import {
 } from './content';
 import { LEVEL_MAX, XP, sumGifts, xpNeed, type Rank } from './player';
 import { CHAPTERS, chapterAt } from './story';
+import { createCompetitionProfile, normalizeCompetitionProfile, applyCompetitionResult, rotateSeason, claimSeasonReward, leagueFor, type CompetitionResult } from './competition';
 import { clampReputation, reputationFlowMultiplier, reputationTipMultiplier, REPUTATION_START, serviceReputationDelta, normalizeChefFocus, canChooseChefFocus, chefIncomeMultiplier, chefSpeedMultiplier, chefServiceDelta, chefTipMultiplier, type ChefFocus } from './service';
 
 export interface StallState { level: number; prog: number; run: boolean; chef: number; rep: number; chefFocus: ChefFocus }
@@ -53,6 +54,8 @@ export interface GameState {
   veteran: boolean;
   set: { sfx: boolean; music: boolean; zoom: number };
   last: number;
+  /** Личный соревновательный прогресс устройства; не глобальный онлайн-рейтинг. */
+  competition: ReturnType<typeof createCompetitionProfile>;
 }
 
 export type GameEvent =
@@ -119,6 +122,7 @@ export function fresh(now = Date.now()): GameState {
     tut: 0, uid: 1, veteran: false,
     set: { sfx: true, music: true, zoom: 1 },
     last: now,
+    competition: createCompetitionProfile(now),
   };
 }
 
@@ -132,6 +136,7 @@ function restore(raw: string | null): GameState {
     const p = JSON.parse(raw) as OldState;
     const s: GameState = {
       ...base, ...p,
+      competition: normalizeCompetitionProfile(p.competition, Date.now()),
       stats: { ...base.stats, ...p.stats },
       home: { ...base.home, ...p.home },
       set: { ...base.set, ...p.set },
@@ -250,6 +255,35 @@ export class Game {
     this.save();
     this.emit({ t: 'travel' });
     this.notify();
+  }
+
+  /* ---------- локальные соревнования (граница будущего серверного API) ---------- */
+  competitionLeague() {
+    return leagueFor(this.s.competition.rating);
+  }
+  rotateCompetition(now = this.now()) {
+    const result = rotateSeason(this.s.competition, now);
+    if (!result.endedSeasonId) return null;
+    this.s.competition = result.profile;
+    this.save();
+    this.notify();
+    return { seasonId: result.endedSeasonId, reward: result.reward };
+  }
+  recordCompetitionResult(result: CompetitionResult) {
+    const outcome = applyCompetitionResult(this.s.competition, result);
+    if (!outcome.applied) return false;
+    this.s.competition = outcome.profile;
+    this.save();
+    this.notify();
+    return outcome;
+  }
+  claimCompetitionSeason(seasonId: string) {
+    const result = claimSeasonReward(this.s.competition, seasonId);
+    if (!result.claimed) return null;
+    this.s.competition = result.profile;
+    const reward = this.gain(result.reward);
+    this.save();
+    return reward;
   }
 
   /* ---------- производные ---------- */
