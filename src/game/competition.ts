@@ -29,6 +29,7 @@ export interface CompetitionProfile {
   /** Ограниченный журнал для защиты от повторного начисления одного результата. */
   recentResultIds: string[];
   claimedSeasonIds: string[];
+  claimedLeagueIds: LeagueId[];
   miniGameClaims: string[];
 }
 
@@ -68,6 +69,7 @@ export function createCompetitionProfile(now = Date.now()): CompetitionProfile {
     lastResultAt: 0,
     recentResultIds: [],
     claimedSeasonIds: [],
+    claimedLeagueIds: [],
     miniGameClaims: [],
   };
 }
@@ -83,6 +85,9 @@ export function normalizeCompetitionProfile(raw: unknown, now = Date.now()): Com
     : [];
   const claimed = Array.isArray(value.claimedSeasonIds)
     ? value.claimedSeasonIds.filter((x): x is string => typeof x === 'string').slice(-CLAIMED_SEASONS_LIMIT)
+    : [];
+  const claimedLeagueIds = Array.isArray(value.claimedLeagueIds)
+    ? value.claimedLeagueIds.filter((x): x is LeagueId => LEAGUES.some((league) => league.id === x)).slice(-LEAGUES.length)
     : [];
   const miniGameClaims = Array.isArray(value.miniGameClaims)
     ? value.miniGameClaims.filter((x): x is string => typeof x === 'string').slice(-90)
@@ -100,8 +105,22 @@ export function normalizeCompetitionProfile(raw: unknown, now = Date.now()): Com
     lastResultAt: safeInt(value.lastResultAt),
     recentResultIds: recent,
     claimedSeasonIds: claimed,
+    claimedLeagueIds,
     miniGameClaims,
   };
+}
+
+
+export function leaguePromotionReward(id: LeagueId) {
+  const rewards: Record<LeagueId, { gems: number; soda: number }> = {
+    bronze: { gems: 0, soda: 0 },
+    silver: { gems: 5, soda: 20 },
+    gold: { gems: 10, soda: 35 },
+    platinum: { gems: 15, soda: 50 },
+    diamond: { gems: 25, soda: 75 },
+    royal: { gems: 40, soda: 120 },
+  };
+  return rewards[id];
 }
 
 export function ratingDeltaForGrade(grade: 'S' | 'A' | 'B' | 'C', won: boolean): number {
@@ -112,16 +131,20 @@ export function ratingDeltaForGrade(grade: 'S' | 'A' | 'B' | 'C', won: boolean):
 export function applyCompetitionResult(
   profile: CompetitionProfile,
   result: CompetitionResult,
-): { profile: CompetitionProfile; applied: boolean; delta: number } {
+): { profile: CompetitionProfile; applied: boolean; delta: number; unlockedLeagueIds: LeagueId[] } {
   const id = typeof result.resultId === 'string' ? result.resultId.trim() : '';
-  if (!id || profile.recentResultIds.includes(id)) return { profile, applied: false, delta: 0 };
+  if (!id || profile.recentResultIds.includes(id)) return { profile, applied: false, delta: 0, unlockedLeagueIds: [] };
   const rawDelta = Number.isFinite(result.delta) ? Math.trunc(result.delta) : 0;
   const delta = Math.max(MIN_RESULT_DELTA, Math.min(MAX_RESULT_DELTA, rawDelta));
   const playedAt = Number.isFinite(result.playedAt) ? Math.max(0, Math.floor(result.playedAt)) : 0;
   const rating = Math.max(0, profile.rating + delta);
+  const unlockedLeagueIds = LEAGUES.slice(1)
+    .filter((league) => profile.rating < league.min && rating >= league.min && !profile.claimedLeagueIds.includes(league.id))
+    .map((league) => league.id);
   const next: CompetitionProfile = {
     ...profile,
     rating,
+    claimedLeagueIds: [...profile.claimedLeagueIds, ...unlockedLeagueIds].slice(-LEAGUES.length),
     seasonPoints: Math.max(0, profile.seasonPoints + delta),
     seasonBest: Math.max(profile.seasonBest, Math.max(0, profile.seasonPoints + delta)),
     played: profile.played + 1,
@@ -129,7 +152,7 @@ export function applyCompetitionResult(
     lastResultAt: playedAt,
     recentResultIds: [...profile.recentResultIds, id].slice(-RESULT_DEDUPE_LIMIT),
   };
-  return { profile: next, applied: true, delta };
+  return { profile: next, applied: true, delta, unlockedLeagueIds };
 }
 
 export function seasonReward(seasonPoints: number) {
