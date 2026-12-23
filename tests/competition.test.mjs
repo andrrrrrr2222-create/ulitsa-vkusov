@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+
+const source = await readFile(new URL('../src/game/competition.ts', import.meta.url), 'utf8');
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ES2022 },
+}).outputText;
+const rules = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+
+test('league thresholds are stable and never mix with player XP', () => {
+  assert.equal(rules.leagueFor(0).id, 'bronze');
+  assert.equal(rules.leagueFor(999).id, 'bronze');
+  assert.equal(rules.leagueFor(1000).id, 'silver');
+  assert.equal(rules.leagueFor(2000).id, 'gold');
+  assert.equal(rules.leagueFor(3500).id, 'platinum');
+  assert.equal(rules.leagueFor(5500).id, 'diamond');
+  assert.equal(rules.leagueFor(8000).id, 'royal');
+});
+
+test('monthly season identifiers use UTC and roll over at month boundary', () => {
+  assert.equal(rules.seasonIdAt(Date.UTC(2026, 0, 31, 23, 59)), '2026-01');
+  assert.equal(rules.seasonIdAt(Date.UTC(2026, 1, 1)), '2026-02');
+});
+
+test('competition results are clamped and duplicate result IDs are ignored', () => {
+  const profile = rules.createCompetitionProfile(Date.UTC(2026, 0, 1));
+  const first = rules.applyCompetitionResult(profile, { resultId: 'match-1', delta: 999, won: true, playedAt: 10 });
+  assert.equal(first.applied, true);
+  assert.equal(first.delta, 60);
+  assert.equal(first.profile.rating, 60);
+  const duplicate = rules.applyCompetitionResult(first.profile, { resultId: 'match-1', delta: 40, won: true, playedAt: 20 });
+  assert.equal(duplicate.applied, false);
+  assert.equal(duplicate.profile.rating, 60);
+  const loss = rules.applyCompetitionResult(first.profile, { resultId: 'match-2', delta: -999, won: false, playedAt: 30 });
+  assert.equal(loss.delta, -40);
+  assert.equal(loss.profile.rating, 20);
+});
+
+test('season rewards are tiered and a season can only be claimed once', () => {
+  assert.equal(rules.seasonReward(0).gems, 3);
+  assert.equal(rules.seasonReward(500).gems, 10);
+  assert.equal(rules.seasonReward(1500).chest, 'chest');
+  assert.equal(rules.seasonReward(3000).chest, 'royal');
+  const profile = rules.createCompetitionProfile(0);
+  const once = rules.claimSeasonReward(profile, '2026-01');
+  const twice = rules.claimSeasonReward(once.profile, '2026-01');
+  assert.equal(once.claimed, true);
+  assert.equal(twice.claimed, false);
+});
+
+test('season rotation preserves lifetime rating and resets only seasonal progress', () => {
+  const profile = { ...rules.createCompetitionProfile(Date.UTC(2026, 0, 1)), rating: 2345, seasonPoints: 900 };
+  const rotated = rules.rotateSeason(profile, Date.UTC(2026, 1, 1));
+  assert.equal(rotated.endedSeasonId, '2026-01');
+  assert.equal(rotated.profile.rating, 2345);
+  assert.equal(rotated.profile.seasonPoints, 0);
+  assert.equal(rotated.reward.gems, 10);
+});
+
+test('weekly events are deterministic for the same UTC week', () => {
+  const a = rules.activeEventAt(Date.UTC(2026, 2, 2));
+  const b = rules.activeEventAt(Date.UTC(2026, 2, 7));
+  assert.equal(a.id, b.id);
+});
+
+test('mini-game scores and rewards are bounded', () => {
+  assert.equal(rules.normalizeMiniGameScore('ingredient-rush', 99999), 1000);
+  assert.equal(rules.normalizeMiniGameScore('ingredient-rush', -5), 0);
+  assert.equal(rules.normalizeMiniGameScore('recipe-memory', Number.NaN), 0);
+  assert.equal(rules.miniGameReward(950).gems, 3);
+  assert.equal(rules.miniGameReward(700).gems, 2);
+  assert.equal(rules.miniGameReward(400).gems, 1);
+});
