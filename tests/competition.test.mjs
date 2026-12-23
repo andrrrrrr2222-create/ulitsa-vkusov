@@ -65,6 +65,14 @@ test('weekly events are deterministic for the same UTC week', () => {
   assert.equal(a.id, b.id);
 });
 
+test('round timer uses an absolute deadline and cannot extend in a background tab', () => {
+  assert.equal(rules.remainingRoundSeconds(15_000, 0), 15);
+  assert.equal(rules.remainingRoundSeconds(15_000, 14_001), 1);
+  assert.equal(rules.remainingRoundSeconds(15_000, 15_000), 0);
+  assert.equal(rules.remainingRoundSeconds(15_000, 20_000), 0);
+  assert.equal(rules.remainingRoundSeconds(Number.NaN, 0), 0);
+});
+
 test('mini-game scores and rewards are bounded', () => {
   assert.equal(rules.normalizeMiniGameScore('ingredient-rush', 99999), 1000);
   assert.equal(rules.normalizeMiniGameScore('ingredient-rush', -5), 0);
